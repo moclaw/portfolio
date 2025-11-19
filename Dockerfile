@@ -1,28 +1,27 @@
-# Stage 1: Build the application
-FROM node:18-alpine AS builder
+# syntax=docker/dockerfile:1.6
 
-WORKDIR /app
-
-# Define build argument
 ARG VITE_API_URL=https://api.moclawr.com
 
-# Set environment variable
+# Base stage keeps shared env and working directory setup
+FROM node:20.18.0-alpine3.20 AS base
+WORKDIR /app
+RUN apk upgrade --no-cache
 ENV VITE_API_URL=${VITE_API_URL}
 
-# Cài đặt dependencies
-COPY package.json .
-# Remove any existing lock files to avoid native dependency issues
-RUN rm -f package-lock.json
-RUN npm cache clean --force
+# Stage 1: install dependencies with caching
+FROM base AS deps
+COPY package*.json ./
 RUN npm install --force
+
+# Stage 2: build the application
+FROM base AS builder
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Remove node_modules and reinstall to fix Rollup native dependency issue
-RUN rm -rf node_modules package-lock.json
-RUN npm install --force
 RUN npm run build
 
-# Stage 2: Serve with Nginx
+# Stage 3: Serve with Nginx
 FROM nginx:alpine AS runner
+ENV NODE_ENV=production
 
 # Copy built files vào thư mục public của nginx
 COPY --from=builder /app/dist /usr/share/nginx/html
