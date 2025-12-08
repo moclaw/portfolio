@@ -6,7 +6,6 @@ ARG VITE_API_URL=https://api.moclawr.com
 FROM node:20.18.0-alpine3.20 AS base
 WORKDIR /app
 RUN apk upgrade --no-cache
-ENV VITE_API_URL=${VITE_API_URL}
 
 # Stage 1: install dependencies with caching
 FROM base AS deps
@@ -15,9 +14,12 @@ RUN npm install --force
 
 # Stage 2: build the application
 FROM base AS builder
+# Re-declare ARG to make it available in this stage
+ARG VITE_API_URL
+ENV VITE_API_URL=${VITE_API_URL}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN echo "Building with VITE_API_URL=${VITE_API_URL}" && npm run build
 
 # Stage 3: Serve with Nginx
 FROM nginx:alpine AS runner
