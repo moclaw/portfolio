@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Navbar, ErrorBoundary, ApiLoadingState } from './shared';
 import { Model3D } from './features/home';
 import { Contact } from './features/contact';
-import { AdminRoute, AdminContacts } from './features/admin';
+import { AdminRoute, AdminContacts, ChangePassword } from './features/admin';
 import { PortfolioProvider } from './shared/context/PortfolioContext';
 import { AuthProvider } from './shared/context/AuthContext';
 import { ToastProvider } from './shared/context/ToastContext';
@@ -27,6 +27,7 @@ const App = () => {
 							{/* Admin Routes */}
 							<Route path="/admin" element={<AdminRoute />} />
 							<Route path="/admin/contacts" element={<AdminContacts />} />
+							<Route path="/admin/change-password" element={<ChangePassword />} />
 							
 							{/* Main Portfolio Route */}
 							<Route path="/" element={

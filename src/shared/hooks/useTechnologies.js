@@ -1,6 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import portfolioAPI from '../services/api';
 
+/**
+ * Hook for server-side paginated technologies API.
+ * 
+ * NOTE: For public portfolio pages, prefer using usePortfolioData() hook instead
+ * which fetches all data in a single API call and does client-side pagination.
+ * This hook makes a separate API call to /api/technologies with pagination.
+ * 
+ * Use cases for this hook:
+ * - Admin panel with server-side pagination for large datasets
+ * - When you need only technologies without other portfolio data
+ * 
+ * @param {number} initialPage - Starting page number (default: 1)
+ * @param {number} initialLimit - Items per page (default: 10)
+ */
 export const useTechnologies = (initialPage = 1, initialLimit = 10) => {
   const [technologies, setTechnologies] = useState([]);
   const [currentPage, setCurrentPage] = useState(initialPage);

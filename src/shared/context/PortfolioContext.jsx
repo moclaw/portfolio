@@ -83,30 +83,23 @@ export const PortfolioProvider = ({ children }) => {
         setError(null);
         hasFetched.current = true;
         
-        // Fetch all data from individual API endpoints
-        const [services, technologies, experiences, projects, testimonials] = await Promise.all([
-          portfolioAPI.getServices(),
-          portfolioAPI.getAllTechnologies(),
-          portfolioAPI.getExperiences(),
-          portfolioAPI.getProjects(),
-          portfolioAPI.getTestimonials()
-        ]);
+        // Fetch all data from portfolio endpoint
+        const data = await portfolioAPI.getPortfolioData();
 
-        const data = {
-          services: services || fallbackData.services,
-          technologies: technologies || fallbackData.technologies,
-          experiences: experiences || fallbackData.experiences,
-          projects: projects || fallbackData.projects,
-          testimonials: testimonials || fallbackData.testimonials
-        };
-        
         if (data && typeof data === 'object') {
-          setPortfolioData(data);
+          setPortfolioData({
+            services: data.services || fallbackData.services,
+            technologies: data.technologies || fallbackData.technologies,
+            experiences: data.experiences || fallbackData.experiences,
+            projects: data.projects || fallbackData.projects,
+            testimonials: data.testimonials || fallbackData.testimonials
+          });
         } else {
           setPortfolioData(fallbackData);
         }
         
       } catch (err) {
+        console.error('Error fetching portfolio data:', err);
         setError(err.message);
         setPortfolioData(fallbackData);
       } finally {
@@ -124,25 +117,22 @@ export const PortfolioProvider = ({ children }) => {
     refreshData: async () => {
       setLoading(true);
       try {
-        const [services, technologies, experiences, projects, testimonials] = await Promise.all([
-          portfolioAPI.getServices(),
-          portfolioAPI.getAllTechnologies(),
-          portfolioAPI.getExperiences(),
-          portfolioAPI.getProjects(),
-          portfolioAPI.getTestimonials()
-        ]);
+        const data = await portfolioAPI.getPortfolioData();
 
-        const data = {
-          services: services || fallbackData.services,
-          technologies: technologies || fallbackData.technologies,
-          experiences: experiences || fallbackData.experiences,
-          projects: projects || fallbackData.projects,
-          testimonials: testimonials || fallbackData.testimonials
-        };
-
-        setPortfolioData(data || fallbackData);
+        if (data && typeof data === 'object') {
+          setPortfolioData({
+            services: data.services || fallbackData.services,
+            technologies: data.technologies || fallbackData.technologies,
+            experiences: data.experiences || fallbackData.experiences,
+            projects: data.projects || fallbackData.projects,
+            testimonials: data.testimonials || fallbackData.testimonials
+          });
+        } else {
+          setPortfolioData(fallbackData);
+        }
         setError(null);
       } catch (err) {
+        console.error('Error refreshing portfolio data:', err);
         setError(err.message);
         setPortfolioData(fallbackData);
       } finally {

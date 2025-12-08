@@ -16,8 +16,9 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [permissions, setPermissions] = useState([]);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5303';
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
   useEffect(() => {
     checkAuthStatus();
@@ -68,8 +69,13 @@ export const AuthProvider = ({ children }) => {
         setUser(data.user);
         setPermissions(data.permissions || []);
         setIsAuthenticated(true);
+        setMustChangePassword(data.must_change_password || false);
         localStorage.setItem('token', data.token);
-        return { success: true, user: data.user };
+        return { 
+          success: true, 
+          user: data.user,
+          mustChangePassword: data.must_change_password || false 
+        };
       } else {
         return { success: false, error: data.error || 'Login failed' };
       }
@@ -115,8 +121,38 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setPermissions([]);
     setIsAuthenticated(false);
+    setMustChangePassword(false);
     localStorage.removeItem('token');
     // Let the calling component handle navigation
+  };
+
+  // Change password function
+  const changePassword = async (currentPassword, newPassword, confirmPassword) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ 
+          current_password: currentPassword, 
+          new_password: newPassword,
+          confirm_password: confirmPassword 
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMustChangePassword(false);
+        return { success: true, message: data.message || 'Password changed successfully' };
+      } else {
+        return { success: false, error: data.error || 'Failed to change password' };
+      }
+    } catch (error) {
+      return { success: false, error: 'Network error occurred' };
+    }
   };
 
   // Permission checking functions
@@ -154,9 +190,11 @@ export const AuthProvider = ({ children }) => {
     isLoading,
     isAuthenticated,
     permissions,
+    mustChangePassword,
     login,
     register,
     logout,
+    changePassword,
     API_BASE_URL,
     hasPermission,
     hasAnyPermission,

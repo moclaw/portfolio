@@ -1,12 +1,17 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { BallCanvas } from "../canvas";
-import { useTechnologies } from "../../../../shared/hooks/useTechnologies";
+import { usePortfolio } from "../../../../shared/context/PortfolioContext";
 import { ApiLoadingState } from "../../../../shared/components/UI";
 
 const TechCarousel = ({ itemsPerPage = 8 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
   const [responsiveItemsPerPage, setResponsiveItemsPerPage] = useState(itemsPerPage);
+
+  // Get technologies from PortfolioContext (no extra API call)
+  const { portfolioData, loading, error, refreshData } = usePortfolio();
+  const allTechnologies = portfolioData?.technologies || [];
 
   // Handle responsive items per page
   useEffect(() => {
@@ -26,33 +31,44 @@ const TechCarousel = ({ itemsPerPage = 8 }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const {
-    technologies,
-    loading,
-    error,
-    currentPage,
-    totalPages,
-    hasNextPage,
-    hasPrevPage,
-    nextPage,
-    prevPage,
-    goToPage,
-    refresh,
-  } = useTechnologies(1, responsiveItemsPerPage);
+  // Client-side pagination calculations
+  const technologies = allTechnologies || [];
+  const totalPages = Math.ceil(technologies.length / responsiveItemsPerPage);
+  const hasNextPage = currentPage < totalPages;
+  const hasPrevPage = currentPage > 1;
 
-  // Auto-rotate carousel every 0.5 seconds
+  // Get current page data (client-side pagination)
+  const paginatedTechnologies = useMemo(() => {
+    const startIndex = (currentPage - 1) * responsiveItemsPerPage;
+    return technologies.slice(startIndex, startIndex + responsiveItemsPerPage);
+  }, [technologies, currentPage, responsiveItemsPerPage]);
+
+  // Pagination navigation functions
+  const nextPage = useCallback(() => {
+    if (hasNextPage) setCurrentPage(p => p + 1);
+  }, [hasNextPage]);
+
+  const prevPage = useCallback(() => {
+    if (hasPrevPage) setCurrentPage(p => p - 1);
+  }, [hasPrevPage]);
+
+  const goToPage = useCallback((page) => {
+    if (page >= 1 && page <= totalPages) setCurrentPage(page);
+  }, [totalPages]);
+
+  // Auto-rotate carousel every 3 seconds
   useEffect(() => {
-    if (technologies.length === 0) return;
+    if (paginatedTechnologies.length === 0) return;
 
     const interval = setInterval(() => {
       setCurrentIndex(
         (prevIndex) =>
-          (prevIndex + 1) % Math.max(1, technologies.length - responsiveItemsPerPage + 1)
+          (prevIndex + 1) % Math.max(1, paginatedTechnologies.length - Math.min(responsiveItemsPerPage, paginatedTechnologies.length) + 1)
       );
     }, 3000); 
 
     return () => clearInterval(interval);
-  }, [technologies.length, responsiveItemsPerPage]);
+  }, [paginatedTechnologies.length, responsiveItemsPerPage]);
 
   // Reset carousel index when page changes
   useEffect(() => {
@@ -60,11 +76,11 @@ const TechCarousel = ({ itemsPerPage = 8 }) => {
   }, [currentPage]);
 
   const visibleTechnologies = useMemo(() => {
-    return technologies.slice(
+    return paginatedTechnologies.slice(
       currentIndex,
-      currentIndex + Math.min(responsiveItemsPerPage, technologies.length)
+      currentIndex + Math.min(responsiveItemsPerPage, paginatedTechnologies.length)
     );
-  }, [technologies, currentIndex, responsiveItemsPerPage]);
+  }, [paginatedTechnologies, currentIndex, responsiveItemsPerPage]);
 
   // Calculate visible page numbers for pagination
   const getVisiblePages = useMemo(() => {
@@ -115,7 +131,7 @@ const TechCarousel = ({ itemsPerPage = 8 }) => {
       <div className="text-center text-red-400">
         <p>Error loading technologies: {error}</p>
         <button
-          onClick={refresh}
+          onClick={refreshData}
           className="mt-2 px-4 py-2 bg-[#915EFF] text-white rounded hover:bg-[#7c3aed] transition-colors"
         >
           Retry
@@ -225,11 +241,11 @@ const TechCarousel = ({ itemsPerPage = 8 }) => {
       )}
 
       {/* Slide Indicators */}
-      {technologies.length > responsiveItemsPerPage && (
+      {paginatedTechnologies.length > responsiveItemsPerPage && (
         <div className="flex justify-center mt-3 sm:mt-4 gap-1 sm:gap-2 px-4">
           {Array.from(
             {
-              length: Math.max(1, technologies.length - responsiveItemsPerPage + 1),
+              length: Math.max(1, paginatedTechnologies.length - responsiveItemsPerPage + 1),
             },
             (_, i) => i
           ).map((index) => (

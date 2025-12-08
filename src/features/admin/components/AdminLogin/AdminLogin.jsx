@@ -62,8 +62,13 @@ const AdminLogin = () => {
     const result = await login(formData.username, formData.password);
     
     if (result.success) {
-      showSuccess('Đăng nhập thành công!');
-      // Navigation will be handled by useEffect after auth state update
+      if (result.mustChangePassword) {
+        showSuccess('Đăng nhập thành công! Vui lòng đổi mật khẩu.');
+        navigate('/admin/change-password', { replace: true });
+      } else {
+        showSuccess('Đăng nhập thành công!');
+        // Navigation will be handled by useEffect after auth state update
+      }
     } else {
       showError(result.error || 'Đăng nhập thất bại');
       setError(result.error);
